@@ -7,6 +7,9 @@ substitutions:
   rx_pin: GPIO5
   static_ip: "192.168.1.178"
 
+  # Upstream channel: main = always latest. Use a release tag (for example v3.8.7) to follow releases only.
+  github_ref: v3.8.7
+
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
@@ -21,11 +24,10 @@ esp32:
     advanced:
       flash_chip: gd
       
-external_components:
-  - source:
-      type: local
-      path: /config/esphome/external_components/esphome-econet/components
-    components: [econet]
+# DYNAMIC VARIANT (draft, 2026-12-14). Tracks upstream on GitHub; this file holds only local differences.
+# The component code comes from the base package's own external_components source
+# (github://esphome-econet/esphome-econet@${github_ref}); there is deliberately no local-path source here.
+# Change the channel with one line in the substitutions block above: github_ref: main | a release tag.
 
 uart:
   id: econet_uart
@@ -35,7 +37,11 @@ uart:
   rx_pin: ${rx_pin}
 
 packages:
-  econet-tlwh: !include econet_tankless_water_heater.yaml
+  econet-tlwh:
+    url: https://github.com/esphome-econet/esphome-econet
+    files: [econet_tankless_water_heater.yaml]
+    ref: ${github_ref}
+    refresh: 1d
 
 econet:
   # This heater answers from 0x10C0 (class-type-9 announcements show Src Adr 0x10c0).
@@ -65,6 +71,29 @@ logger:
   level: INFO
 #  level: VERBOSE
   tx_buffer_size: 1024
+  # Self-heal for newer upstream code (v3.8.4+ can replace a configured dst_address when the heater does not
+  # answer and another device sends a ClssType=9 broadcast). Upstream logs "Switching dst_address from 0x.. to 0x..".
+  # On that line, reboot so the configured dst_address above is restored. Skipped in the first 2 minutes after
+  # boot so a repeating cause cannot make a boot loop. Logging does not work inside on_message; the script logs.
+  # If upstream rewords the message this stops matching: the HA connection alert is the second layer.
+  on_message:
+    level: WARN
+    then:
+      - lambda: |-
+          if (strstr(message, "Switching dst_address") != nullptr && millis() > 120000) {
+            id(econet_dst_recover).execute();
+          }
+
+script:
+  - id: econet_dst_recover
+    mode: single
+    then:
+      - logger.log:
+          level: WARN
+          format: "econet: dst_address was replaced upstream-side; rebooting to restore the configured value"
+      - delay: 2s
+      - lambda: |-
+          App.safe_reboot();
 
 ota:
   platform: esphome

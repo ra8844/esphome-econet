@@ -1,5 +1,30 @@
 # Local patches to upstream-owned files
 
+## Status since 2026-12-14: the device no longer uses these local copies
+
+`tlwh-rtgh-sn.yaml` now loads upstream's `econet_tankless_water_heater.yaml` and the `econet`
+component straight from GitHub (remote package, `refresh: 1d`). The channel is one line in the
+wrapper's `substitutions:`: `github_ref: v3.8.7` (a release tag) or `github_ref: main` (latest).
+To update, change that line, compile on HAOS, then flash. The local `econet_*.yaml` files and
+`components/econet` in this repo, and the patches below, are **not read by this device's build**
+(checked 2026-12-14: `esphome config` reports `version: v3.8.7`, while the local
+`econet_base.yaml` says v3.8.3; the compiled `econet.cpp` hash equals upstream `v3.8.7`).
+The device runs `v3.8.7`. A dry-run compile with `github_ref: main` (upstream `ef377c9`, 8 commits
+after v3.8.7, mostly HVAC and heat pump) passed on 2026-12-14 and built upstream's `econet.cpp`
+(sha256 prefix `d06a4c84a4c3`); it was not flashed.
+They stay as a fallback for the old local-file layout (restore the wrapper from
+`.pre-dynamic-20261214-tlwh-rtgh-sn.yaml` on HAOS).
+
+Local settings live only in the wrapper: `dst_address: 0x10C0`, the API encryption key,
+`ota: password: !remove` plus `encryption:`, pins, Wi-Fi and the sensor overrides. A `logger:
+on_message` hook reboots the ESP when upstream logs "Switching dst_address" (newer upstream
+code can replace a configured `dst_address`, `econet.cpp` in v3.8.4 and later). HA automation
+`automation.tankless_heater_econet_link_down_5_min_alert_iphone_12_pro` alerts when
+`microcontroller_connected` stays `off` or `unavailable` for 5 minutes. Neither guard has been
+tested against a real address switch.
+
+## Older layout (local package files)
+
 `update-from-upstream.sh upstream-vX.Y.Z` copies upstream's content over
 `econet_base.yaml`, `econet_tankless_water_heater.yaml`, `econet_water_heater_base.yaml` and
 `components/econet`. This deployment keeps a few local differences in those files. Re-apply
@@ -33,10 +58,10 @@ HAOS file byte for byte, and on v3.8.3 it adds exactly these three lines.
 
 ## tlwh-rtgh-sn.yaml: repo copy vs the live file
 
-`tlwh-rtgh-sn.yaml` is ours; the update script never touches it. The repo copy mirrors the HAOS
-file (verified identical apart from this comment, 2026-12-14).
+`tlwh-rtgh-sn.yaml` is ours; the update script never touches it. The repo copy is the dynamic
+wrapper and is byte-identical to the HAOS file (sha256 prefix `89e30dfb6512`, 2026-12-14).
 
-- The `ota:` `password:` line (line 71) is `password: !remove`. This is a YAML tag, **not a
+- The `ota:` `password:` line is `password: !remove`. This is a YAML tag, **not a
   password and not a credential**. It deletes the OTA password that `econet_base.yaml` adds
   (`!secret econet__ota_password`), because ESPHome 2026.11 refuses `password` together with
   `encryption`. The OTA encryption key authenticates uploads.
