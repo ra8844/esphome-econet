@@ -68,7 +68,7 @@ logger:
 
 ota:
   platform: esphome
-  password: !secret ota_password
+  password: !remove   # YAML tag, not a password: drops the OTA password that econet_base.yaml adds. ESPHome 2026.11 refuses password + encryption together.
   encryption:
 
 api:

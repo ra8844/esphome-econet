@@ -34,9 +34,13 @@ HAOS file byte for byte, and on v3.8.3 it adds exactly these three lines.
 ## tlwh-rtgh-sn.yaml: repo copy vs the live file
 
 `tlwh-rtgh-sn.yaml` is ours; the update script never touches it. The repo copy mirrors the HAOS
-file as of 2026-11-15 with one deliberate difference:
+file (verified identical apart from this comment, 2026-12-14).
 
-- Line 66, the `ota:` password. On HAOS it is an **inline literal** (7 characters) that does not
-  equal any value in HAOS `secrets.yaml`. The repo copy uses `!secret ota_password` instead so no
-  credential is committed. If you deploy this file back to HAOS, decide first which secret that line
-  should use, or the device's OTA password changes.
+- The `ota:` `password:` line (line 71) is `password: !remove`. This is a YAML tag, **not a
+  password and not a credential**. It deletes the OTA password that `econet_base.yaml` adds
+  (`!secret econet__ota_password`), because ESPHome 2026.11 refuses `password` together with
+  `encryption`. The OTA encryption key authenticates uploads.
+- Do not replace it with a `!secret` reference or delete it: with the line gone, `esphome config`
+  fails with "'password' cannot be combined with 'encryption'" (checked 2026-12-14).
+- Correction: an earlier version of this section called the HAOS line a 7-character inline literal
+  that matched no value in `secrets.yaml`. That was wrong; `!remove` is 7 characters.
