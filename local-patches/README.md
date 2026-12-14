@@ -9,9 +9,14 @@ To update, change that line, compile on HAOS, then flash. The local `econet_*.ya
 `components/econet` in this repo, and the patches below, are **not read by this device's build**
 (checked 2026-12-14: `esphome config` reports `version: v3.8.7`, while the local
 `econet_base.yaml` says v3.8.3; the compiled `econet.cpp` hash equals upstream `v3.8.7`).
-The device runs `v3.8.7`. A dry-run compile with `github_ref: main` (upstream `ef377c9`, 8 commits
-after v3.8.7, mostly HVAC and heat pump) passed on 2026-12-14 and built upstream's `econet.cpp`
-(sha256 prefix `d06a4c84a4c3`); it was not flashed.
+Since 2026-12-14 15:28 the device follows `github_ref: main` (upstream `ef377c9`, 8 commits after
+v3.8.7, mostly HVAC and heat pump). The compiled `econet.cpp` has sha256 prefix `d06a4c84a4c3`
+(v3.8.7 is `e00556e124e5`). `sw_version` in HA still says `v3.8.7`, because upstream `main` keeps
+that label until its next release: use the `econet.cpp` hash, not `sw_version`, to see what is
+built. Observed after that flash: link up and data flowing for 5.8 min, one new
+`T177 Wifi Chip Communication Error` alarm-history record 4 s after boot (cause unknown; the
+earlier v3.8.7 flash added none). The previous v3.8.7 pin is saved on HAOS as
+`.pre-main-20261214-tlwh-rtgh-sn.yaml`.
 They stay as a fallback for the old local-file layout (restore the wrapper from
 `.pre-dynamic-20261214-tlwh-rtgh-sn.yaml` on HAOS).
 

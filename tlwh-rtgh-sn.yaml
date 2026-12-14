@@ -8,7 +8,7 @@ substitutions:
   static_ip: "192.168.1.178"
 
   # Upstream channel: main = always latest. Use a release tag (for example v3.8.7) to follow releases only.
-  github_ref: v3.8.7
+  github_ref: main
 
 esphome:
   name: ${name}
