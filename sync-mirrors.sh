@@ -30,6 +30,6 @@ echo "== verify mirror HEADs =="
 echo "  local:  $(git rev-parse --short HEAD)"
 for m in $(git remote | grep -vxE 'origin|upstream'); do
   host="$(git remote get-url "$m" | cut -d: -f1)"
-  printf "  %-6s %s\n" "$m:" "$(ssh -o BatchMode=yes -o ConnectTimeout=6 "$host" 'git -C ~/Repositories/esphome-econet rev-parse --short HEAD' 2>&1)"
+  printf "  %-6s %s\n" "$m:" "$(ssh -o BatchMode=yes -o ConnectTimeout=6 "$host" 'cd ~/Repositories/esphome-econet && echo "$(git rev-parse --short HEAD) dirty=$(git status --short | wc -l | tr -d " ")"' 2>&1)"
 done
 echo "(upstream is fetch-only and intentionally not pushed to.)"
